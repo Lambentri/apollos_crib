@@ -66,7 +66,7 @@ defmodule RoomHermes.MixProject do
       {:plug_cowboy, "~> 2.5"},
 
       #     {:room_sanctum, in_umbrella: true},
-      {:sentry, "~> 14.0"},
+      {:sentry, "~> 14.1"},
       # Sentry's default HTTP client; optional in its own deps, so named here.
       {:finch, "~> 0.21"},
 

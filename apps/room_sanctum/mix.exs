@@ -110,7 +110,7 @@ defmodule RoomSanctum.MixProject do
       {:amqp, "~> 4.1"},
       {:amqp_client, "~> 4.2"},
       {:rabbit_common, "~> 4.0"},
-      {:sentry, "~> 14.0"},
+      {:sentry, "~> 14.1"},
       # Sentry's default HTTP client; optional in its own deps, so named here.
       {:finch, "~> 0.21"},
 

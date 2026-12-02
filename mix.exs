@@ -52,7 +52,7 @@ defmodule ApollosCrib.MixProject do
     [
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
       {:ex_slop, "~> 0.4", only: [:dev, :test], runtime: false},
-      {:sentry, "~> 14.0"},
+      {:sentry, "~> 14.1"},
       {:jason, "~> 1.1"},
       # 4.x for CVE-2026-47071, 47076, 47069 and 47075; 1.x has no fix.
       {:hackney, "~> 4.9"},

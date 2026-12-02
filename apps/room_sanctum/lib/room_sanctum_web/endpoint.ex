@@ -1,6 +1,8 @@
 defmodule RoomSanctumWeb.Endpoint do
-  use Phoenix.Endpoint, otp_app: :room_sanctum
+  # Reports errors raised in the plug pipeline when a SENTRY_DSN is set;
+  # before Phoenix.Endpoint, as sentry-elixir asks.
   use Sentry.PlugCapture
+  use Phoenix.Endpoint, otp_app: :room_sanctum
 
   # The session will be stored in the cookie and signed,
   # this means its contents can be read but not tampered with.

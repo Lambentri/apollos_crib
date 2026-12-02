@@ -192,6 +192,17 @@ config :room_observatory, RoomObservatory.PromEx,
 # your own server instead.
 config :room_sanctum, :basemap, []
 
+# Error reporting through sentry-elixir, to Vigil (vigil.neiam.org). Inert
+# until runtime.exs sets a DSN from SENTRY_DSN: plug-pipeline errors
+# (Sentry.PlugCapture in both Endpoints), crashes (RoomSanctum.Application
+# attaches Sentry.LoggerHandler), Oban job errors, and Oban cron jobs as cron
+# monitors. Source context is off here and turned on in prod.exs, whose
+# packaged source the Dockerfile builds.
+config :sentry,
+  dsn: nil,
+  enable_source_code_context: false,
+  integrations: [oban: [capture_errors: true, cron: [enabled: true]]]
+
 # Import environment specific config. This must remain at the bottom
 # of this file so it overrides the configuration defined above.
 import_config "#{config_env()}.exs"

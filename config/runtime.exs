@@ -183,27 +183,36 @@ if config_env() == :prod do
   #     config :swoosh, :api_client, Swoosh.ApiClient.Hackney
   #
   # See https://hexdocs.pm/swoosh/Swoosh.html#module-installation for details.
-  # Reporting is on when SENTRY_DSN is set and off when it is not; sentry 10
-  # replaced included_environments with exactly that. The source-context
-  # options are in prod.exs, where `mix sentry.package_source_code` can read
-  # them at build time.
-  config :sentry,
-    dsn: System.get_env("SENTRY_DSN"),
-    environment_name: :prod,
-    tags: %{
-      env: "production"
-    },
-    # Oban catches what a job raises, so a failing job never reaches the
-    # logger handler as a crash. Reported on its last attempt only: a feed
-    # that is down for one retry is not news, one that has used them all is.
-    # Here rather than prod.exs because a release cannot carry a function in
-    # its compiled config.
-    integrations: [
-      oban: [
-        capture_errors: true,
-        should_report_error_callback: fn _worker, job -> job.attempt >= job.max_attempts end
-      ]
-    ]
+  # Error reporting to Vigil (config.exs). On when SENTRY_DSN is set, off when
+  # it is unset or blank (an empty `sentry_dsn` in the Secret). The
+  # source-context options are in prod.exs, where `mix
+  # sentry.package_source_code` can read them at build time.
+  case System.get_env("SENTRY_DSN", "") |> String.trim() do
+    "" ->
+      :ok
+
+    dsn ->
+      config :sentry,
+        dsn: dsn,
+        environment_name: System.get_env("SENTRY_ENVIRONMENT", "production"),
+        release: "apollos_crib@" <> to_string(Application.spec(:room_sanctum, :vsn) || "dev"),
+        tags: %{
+          env: "production"
+        },
+        # Oban catches what a job raises, so a failing job never reaches the
+        # logger handler as a crash. Reported on its last attempt only: a feed
+        # that is down for one retry is not news, one that has used them all
+        # is. Here rather than prod.exs because a release cannot carry a
+        # function in its compiled config; merged into config.exs's
+        # capture_errors and cron.
+        integrations: [
+          oban: [
+            should_report_error_callback: fn _worker, job ->
+              job.attempt >= job.max_attempts
+            end
+          ]
+        ]
+  end
 
   else
 
