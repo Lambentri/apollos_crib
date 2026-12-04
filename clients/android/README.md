@@ -231,12 +231,29 @@ a Gradle cache, or an image layer. Signing is a separate step from
 Gradle for the same reason.
 
 `.forgejo/workflows/android.yml` runs that on every push to `master`
-and `POST`s the APK to `/pkg/fdroid/<owner>/<repo>/upload` with the
-job's own token — there is no publishing credential to create.
+and on every `v*` tag, and `POST`s the APK to
+`/pkg/fdroid/<owner>/<repo>/upload` with the job's own token — there is
+no publishing credential to create.
 
-`versionCode` comes from the CI run number and `versionName` from the
-commit, so every published build sorts after the last one. Local builds
-stay at `versionCode = 1` / `…+dev`; they are never published.
+A push to `master` publishes a **beta**: F-Droid offers it only to phones
+whose owner turned on beta / unstable updates in the client, so leave
+that off to stay on releases. A `v*` tag publishes a **stable** release,
+named for the tag and pinned so the forge's retention never prunes it.
+Cutting one:
+
+```sh
+git tag -a v1.2.3 -m "Apollo's Crib 1.2.3"
+git push gg v1.2.3
+```
+
+A tag that isn't `v<major>.<minor>.<patch>` fails the run, as does a tag
+pushed without the keystore secrets.
+
+`versionCode` comes from the CI run number, which the forge counts per
+repository, so every published build — a release included — sorts after
+the last one. `versionName` is the tag's version on a release and
+`0.1.0-dev-<timestamp>` otherwise. Local builds stay at
+`versionCode = 1`; they are never published.
 
 Install from the repository by adding it in F-Droid:
 

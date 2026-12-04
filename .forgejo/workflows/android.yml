@@ -1,8 +1,23 @@
 # Publishes the Apollo's Crib Android client to the forge's own F-Droid
 # repository, the same way the forge publishes its own client.
 #
-# Needs two secrets, and skips cleanly without them rather than failing
-# a build for a package that isn't set up yet:
+# Two channels, from one workflow:
+#
+#   push to master  a *beta*. F-Droid offers it only to phones whose owner
+#                   turned on "beta / unstable updates" in the client;
+#                   leave that off to stay on releases.
+#   push a v* tag   a *stable* release, versionName taken from the tag
+#                   (v1.2.3 -> 1.2.3), and pinned on the forge so package
+#                   retention never prunes it.
+#
+# Cutting a release:
+#
+#   git tag -a v1.2.3 -m "Apollo's Crib 1.2.3"
+#   git push gg v1.2.3
+#
+# Needs two secrets. A branch build skips cleanly without them rather
+# than failing a build for a package that isn't set up yet; a tag
+# build fails, because a release tag is a request to release:
 #
 #   ANDROID_KEYSTORE       base64 of the release keystore (.jks)
 #   ANDROID_KEYSTORE_PASS  its password
@@ -18,13 +33,17 @@ name: android
 on:
   push:
     branches: [master]
+    tags: ['v*']
 
 # A newer push supersedes this run: on a branch or PR the run in
 # progress is cancelled; on master it finishes, and only a run still
 # waiting is replaced.
+#
+# A tag's run is never cancelled: it is a release, and a second push of
+# the same tag waits for the first rather than racing it.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') && github.ref != 'refs/heads/master' }}
 
 jobs:
   android:
@@ -55,6 +74,36 @@ jobs:
           echo "using forge URL: $forge_url"
           echo "FORGE_URL=$forge_url" >> "$GITHUB_ENV"
 
+      # Which channel this push publishes to. A push to master is a beta,
+      # which F-Droid offers only to phones whose owner turned on beta /
+      # unstable updates. A `v*` tag is a release: stable, pinned so
+      # retention never prunes it, and named for the tag (v1.2.3 becomes
+      # versionName 1.2.3). A tag that isn't a version number fails here,
+      # before anything is built, rather than shipping to every phone
+      # under a name like `vfoo`.
+      - name: Pick the release channel
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+
+          if [[ $REF == refs/tags/* ]]; then
+            tag=${REF#refs/tags/}
+            version=${tag#v}
+
+            if ! [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+([.+-][0-9A-Za-z.+-]+)?$ ]]; then
+              echo "Tag '$tag' is not v<major>.<minor>.<patch>; not publishing it." >&2
+              exit 1
+            fi
+
+            echo "release $version: publishing to the stable channel"
+            echo "CHANNEL=stable" >> "$GITHUB_ENV"
+            echo "RELEASE_VERSION=$version" >> "$GITHUB_ENV"
+          else
+            echo "publishing to the beta channel"
+            echo "CHANNEL=beta" >> "$GITHUB_ENV"
+          fi
+
       # A secret can't be read in a job-level `if`, so the gate is a
       # step output that everything after checks.
       - name: Unpack the signing keystore
@@ -66,6 +115,15 @@ jobs:
           set -euo pipefail
 
           if [ -z "${KEYSTORE:-}" ] || [ -z "${KEYSTORE_PASS:-}" ]; then
+            # Except on a tag: pushing one is a request to release, and a
+            # green run that published nothing is a quiet way to lose one.
+            if [ "$CHANNEL" = stable ]; then
+              echo "ANDROID_KEYSTORE / ANDROID_KEYSTORE_PASS are not set." >&2
+              echo "A release has to be signed with the same key as every" >&2
+              echo "build before it, or no phone will accept it as an update." >&2
+              exit 1
+            fi
+
             echo "No ANDROID_KEYSTORE / ANDROID_KEYSTORE_PASS set — skipping."
             echo "An unsigned or debug-signed APK is worse than none: the"
             echo "debug key is shared by every developer, so publishing one"
@@ -89,13 +147,24 @@ jobs:
           # One stamp for the whole run, computed here rather than
           # inside Gradle, so every artifact a run produces agrees on
           # its version even if the build is retried a step at a time.
-          stamp=$(date -u +%s)
-          echo "version: 0.1.0-dev-$stamp (versionCode $RUN_NUMBER)"
+          # A release uses its commit's date rather than the clock, so
+          # rebuilding the same tag stamps the same time.
+          #
+          # versionCode is the run number, which the forge counts per
+          # repository, so a release always outranks the betas before it.
+          if [ "$CHANNEL" = stable ]; then
+            stamp=$(git show -s --format=%ct "$GITHUB_SHA" 2>/dev/null || date -u +%s)
+            echo "version: $RELEASE_VERSION (versionCode $RUN_NUMBER)"
+          else
+            stamp=$(date -u +%s)
+            echo "version: 0.1.0-dev-$stamp (versionCode $RUN_NUMBER)"
+          fi
 
           docker buildx build \
             --target android-export \
             --build-arg GITHUB_RUN_NUMBER="$RUN_NUMBER" \
             --build-arg SOURCE_DATE_EPOCH="$stamp" \
+            --build-arg RELEASE_VERSION="${RELEASE_VERSION:-}" \
             --secret id=keystore,src=./release.jks \
             --secret id=keystore_password,src=./keystore.pass \
             --output type=local,dest=./apk \
@@ -118,12 +187,26 @@ jobs:
           TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          curl --fail-with-body -sS \
+
+          # Captured rather than printed straight through, to look for
+          # the pin result; on an error the body still reaches the log.
+          if ! reply=$(curl --fail-with-body -sS \
             -u "ci:$TOKEN" \
             -H "Content-Type: application/vnd.android.package-archive" \
+            -H "X-Release-Channel: $CHANNEL" \
             --data-binary "@apk/app-release.apk" \
-            "$FORGE_URL/pkg/fdroid/$REPOSITORY/upload"
-          echo
+            "$FORGE_URL/pkg/fdroid/$REPOSITORY/upload"); then
+            echo "$reply" >&2
+            exit 1
+          fi
+          echo "$reply"
+
+          # A stable upload is pinned out of retention's reach. The forge
+          # still publishes it when it can't pin (the package is at its
+          # pin cap), so say so where the run summary shows it.
+          if [[ $reply == *'"pinned":false'* ]]; then
+            echo "::warning::This release was published but not pinned, so retention may prune it. See the reply above."
+          fi
 
       - name: How to install it
         if: steps.keystore.outputs.skip != 'true'

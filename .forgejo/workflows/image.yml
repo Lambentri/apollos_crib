@@ -1,7 +1,9 @@
 # Builds the service image and pushes it to the forge's own OCI
 # registry, on every push to master. This is the .gitlab-ci.yml kaniko
 # job ported across: same Dockerfile, same "one image per push to
-# master, tagged :latest" contract that keel polls for.
+# master, tagged :latest" contract that keel polls for. Pushing a v* tag
+# (v1.2.3) builds it again tagged :1.2.3 and :1.2, leaving :latest on
+# master.
 #
 # No secrets. The per-job token is accepted by the registry's /v2/token
 # endpoint and authorized to push this repository's own image path, the
@@ -13,13 +15,16 @@ name: image
 on:
   push:
     branches: [master]
+    tags: ['v*']
 
 # A newer push supersedes this run: on a branch or PR the run in
 # progress is cancelled; on master it finishes, and only a run still
 # waiting is replaced.
+#
+# A tag's run is never cancelled: it is a release.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') && github.ref != 'refs/heads/master' }}
 
 jobs:
   image:
@@ -56,11 +61,23 @@ jobs:
 
       # Push to the job's OWN repo path (<registry>/<owner>/<repo>); the
       # per-job token only grants push there.
+      #
+      # A v* tag also tags the image by version: v1.2.3 -> 1.2.3 and 1.2,
+      # so a deployment can follow a release or a minor series. A
+      # pre-release (v1.3.0-rc.1) gets only its full version, so an rc
+      # never takes over 1.3. `latest=false` stops metadata-action adding
+      # `latest` to a semver tag on its own: `latest` stays "master", set
+      # only by the raw rule below, so a tag on an older commit can't move
+      # it backwards.
       - uses: docker/metadata-action@v5
         id: meta
         with:
           images: ${{ vars.CI_REGISTRY }}/${{ github.repository }}
+          flavor: |
+            latest=false
           tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
             type=sha,format=long
             type=ref,event=branch
             type=raw,value=latest,enable={{is_default_branch}}
