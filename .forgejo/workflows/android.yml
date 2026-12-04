@@ -157,7 +157,7 @@ jobs:
             echo "version: $RELEASE_VERSION (versionCode $RUN_NUMBER)"
           else
             stamp=$(date -u +%s)
-            echo "version: 0.1.0-dev-$stamp (versionCode $RUN_NUMBER)"
+            echo "version: 0.2.0-dev-$stamp (versionCode $RUN_NUMBER)"
           fi
 
           docker buildx build \

@@ -5,7 +5,7 @@ plugins {
 }
 
 // Bumped by hand; everything after it is generated.
-val baseVersion = "0.1.0"
+val baseVersion = "0.2.0"
 
 // Seconds, and taken from the environment when it's there. CI sets it
 // once per run so every artifact from that run agrees; a local build
