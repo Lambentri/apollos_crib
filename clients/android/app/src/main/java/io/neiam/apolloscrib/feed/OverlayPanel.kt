@@ -24,6 +24,11 @@ import io.neiam.apolloscrib.data.VisionStore
 import io.neiam.apolloscrib.ui.BoardScreen
 import io.neiam.apolloscrib.ui.theme.CribTheme
 import io.neiam.apolloscrib.ui.theme.appThemeForKey
+import androidx.compose.runtime.CompositionLocalProvider
+import org.neiam.backdrop.Backgrounds
+import org.neiam.backdrop.LocalBackgrounds
+import org.neiam.backdrop.Patterns
+import org.neiam.backdrop.ShaderSettings
 import kotlin.math.abs
 
 /**
@@ -69,6 +74,10 @@ class OverlayPanel(
             setContent {
                 val settings = Settings(context)
                 CribTheme(theme = appThemeForKey(settings.themeKey)) {
+                // No background on the panel: off, and changes go nowhere.
+                CompositionLocalProvider(
+                    LocalBackgrounds provides Backgrounds(null, ShaderSettings(pattern = Patterns.OFF))
+                ) {
                     Surface(modifier = Modifier.fillMaxSize()) {
                         Scaffold { padding ->
                             BoardScreen(
@@ -80,6 +89,7 @@ class OverlayPanel(
                             )
                         }
                     }
+                }
                 }
             }
         }

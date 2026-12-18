@@ -13,10 +13,16 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
-import io.neiam.apolloscrib.data.BackgroundStore
-import io.neiam.apolloscrib.ui.shader.Backgrounds
-import io.neiam.apolloscrib.ui.shader.LocalBackgrounds
-import io.neiam.apolloscrib.ui.shader.ShaderBackground
+import org.neiam.backdrop.BackgroundControls
+import org.neiam.backdrop.BackgroundStore
+import org.neiam.backdrop.Backgrounds
+import org.neiam.backdrop.LocalBackgrounds
+import org.neiam.backdrop.Patterns
+import org.neiam.backdrop.PickChip
+import org.neiam.backdrop.ShaderBackground
+import org.neiam.backdrop.ShaderColours
+import org.neiam.backdrop.ShaderSettings
+import io.neiam.apolloscrib.ui.theme.AppTheme
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.horizontalScroll
@@ -89,7 +95,10 @@ class MainActivity : ComponentActivity() {
         // finished opening the app.
         AnkyraService.resume(this)
 
-        val backgrounds = Backgrounds(BackgroundStore(this))
+        // Off until somebody picks a pattern: this app is as often a panel
+        // left on a wall as a phone in a hand.
+        val off = ShaderSettings(pattern = Patterns.OFF)
+        val backgrounds = Backgrounds(BackgroundStore(this, "apollos_crib", off), off)
 
         setContent {
             var themeKey by remember { mutableStateOf(settings.themeKey) }
@@ -117,7 +126,7 @@ class MainActivity : ComponentActivity() {
                 // solid colour either way.
                 val shaderOn = backgrounds.isOn
                 if (shaderOn) {
-                    ShaderBackground(backgrounds.mine, theme, Modifier.fillMaxSize())
+                    ShaderBackground(backgrounds.mine, remember(theme) { theme.shaderColours() }, Modifier.fillMaxSize())
                 }
                 Box(
                     Modifier.fillMaxSize()
@@ -187,6 +196,18 @@ class MainActivity : ComponentActivity() {
 
 /** How much of the ground lies over a shader background, as in party². */
 private const val SHADER_VEIL = 0.55f
+
+/**
+ * The shader's colours for this app's palette, the library's way
+ * ([ShaderColours.forTheme]): the library takes its own neiam-theme
+ * palette, so this one is handed over field for field.
+ */
+private fun AppTheme.shaderColours(): List<FloatArray> = ShaderColours.forTheme(
+    org.neiam.theme.AppTheme(
+        name = name, key = key, bg = bg, cardBg = cardBg, content = content,
+        primary = primary, onPrimary = onPrimary, accent = accent, isLight = isLight,
+    )
+)
 
 @Composable
 private fun ConnectionScreen(

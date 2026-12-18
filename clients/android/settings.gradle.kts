@@ -19,6 +19,8 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // neiam-theme-android: the shader backgrounds.
+        maven("https://gg.neiam.co/pkg/maven/neiam/neiam-theme-android")
     }
 }
 
