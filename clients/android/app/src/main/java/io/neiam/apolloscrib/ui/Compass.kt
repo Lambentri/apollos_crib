@@ -37,7 +37,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import io.neiam.apolloscrib.ui.theme.LocalAppTheme
+import org.neiam.theme.LocalAppTheme
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin

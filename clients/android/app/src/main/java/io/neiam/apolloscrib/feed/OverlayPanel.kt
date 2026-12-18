@@ -22,8 +22,8 @@ import androidx.lifecycle.Lifecycle
 import io.neiam.apolloscrib.data.Settings
 import io.neiam.apolloscrib.data.VisionStore
 import io.neiam.apolloscrib.ui.BoardScreen
-import io.neiam.apolloscrib.ui.theme.CribTheme
-import io.neiam.apolloscrib.ui.theme.appThemeForKey
+import org.neiam.theme.NeiamTheme
+import org.neiam.theme.appThemeForKey
 import androidx.compose.runtime.CompositionLocalProvider
 import org.neiam.backdrop.Backgrounds
 import org.neiam.backdrop.LocalBackgrounds
@@ -73,7 +73,7 @@ class OverlayPanel(
         val content = ComposeView(context).apply {
             setContent {
                 val settings = Settings(context)
-                CribTheme(theme = appThemeForKey(settings.themeKey)) {
+                NeiamTheme(theme = appThemeForKey(settings.themeKey)) {
                 // No background on the panel: off, and changes go nowhere.
                 CompositionLocalProvider(
                     LocalBackgrounds provides Backgrounds(null, ShaderSettings(pattern = Patterns.OFF))

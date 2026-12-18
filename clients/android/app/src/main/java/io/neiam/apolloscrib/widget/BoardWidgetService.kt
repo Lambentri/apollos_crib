@@ -9,7 +9,7 @@ import io.neiam.apolloscrib.data.Settings
 import io.neiam.apolloscrib.data.VisionStore
 import io.neiam.apolloscrib.targets.Preview
 import io.neiam.apolloscrib.targets.Targets
-import io.neiam.apolloscrib.ui.theme.AppTheme
+import org.neiam.theme.AppTheme
 import io.neiam.apolloscrib.ui.theme.appThemeForKey
 import io.neiam.apolloscrib.ui.theme.systemInDarkMode
 

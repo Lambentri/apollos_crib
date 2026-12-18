@@ -22,7 +22,7 @@ import org.neiam.backdrop.PickChip
 import org.neiam.backdrop.ShaderBackground
 import org.neiam.backdrop.ShaderColours
 import org.neiam.backdrop.ShaderSettings
-import io.neiam.apolloscrib.ui.theme.AppTheme
+import org.neiam.theme.AppTheme
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.horizontalScroll
@@ -58,11 +58,12 @@ import kotlinx.coroutines.delay
 import io.neiam.apolloscrib.data.Settings
 import io.neiam.apolloscrib.widget.BoardWidget
 import io.neiam.apolloscrib.widget.RichBoardWidget
-import io.neiam.apolloscrib.ui.theme.ALL_THEMES
-import io.neiam.apolloscrib.ui.theme.CribTheme
-import io.neiam.apolloscrib.ui.theme.LocalAppTheme
-import io.neiam.apolloscrib.ui.theme.SYSTEM_THEME_KEY
-import io.neiam.apolloscrib.ui.theme.appThemeForKey
+import org.neiam.theme.ALL_THEMES
+import org.neiam.theme.NeiamTheme
+import io.neiam.apolloscrib.ui.theme.ClearBackground
+import org.neiam.theme.LocalAppTheme
+import org.neiam.theme.SYSTEM_THEME_KEY
+import org.neiam.theme.appThemeForKey
 import io.neiam.apolloscrib.data.VisionStore
 import android.content.Intent
 import android.widget.Toast
@@ -118,7 +119,7 @@ class MainActivity : ComponentActivity() {
             }
 
             val theme = appThemeForKey(themeKey)
-            CribTheme(theme = theme, clearBackground = true) {
+            NeiamTheme(theme = theme, adjust = ClearBackground) {
             CompositionLocalProvider(LocalBackgrounds provides backgrounds) {
                 // The shader, then the ground over it: opaque with no
                 // pattern, a veil with one, so the header and the notes
@@ -126,7 +127,7 @@ class MainActivity : ComponentActivity() {
                 // solid colour either way.
                 val shaderOn = backgrounds.isOn
                 if (shaderOn) {
-                    ShaderBackground(backgrounds.mine, remember(theme) { theme.shaderColours() }, Modifier.fillMaxSize())
+                    ShaderBackground(backgrounds.mine, remember(theme) { ShaderColours.forTheme(theme) }, Modifier.fillMaxSize())
                 }
                 Box(
                     Modifier.fillMaxSize()
@@ -196,18 +197,6 @@ class MainActivity : ComponentActivity() {
 
 /** How much of the ground lies over a shader background, as in party². */
 private const val SHADER_VEIL = 0.55f
-
-/**
- * The shader's colours for this app's palette, the library's way
- * ([ShaderColours.forTheme]): the library takes its own neiam-theme
- * palette, so this one is handed over field for field.
- */
-private fun AppTheme.shaderColours(): List<FloatArray> = ShaderColours.forTheme(
-    org.neiam.theme.AppTheme(
-        name = name, key = key, bg = bg, cardBg = cardBg, content = content,
-        primary = primary, onPrimary = onPrimary, accent = accent, isLight = isLight,
-    )
-)
 
 @Composable
 private fun ConnectionScreen(

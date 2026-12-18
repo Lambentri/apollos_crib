@@ -1,6 +1,7 @@
 package io.neiam.apolloscrib.data
 
-import io.neiam.apolloscrib.ui.theme.SYSTEM_THEME_KEY
+import org.neiam.theme.SYSTEM_THEME_KEY
+import org.neiam.theme.canonicalThemeKey
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
@@ -122,10 +123,12 @@ class Settings(context: Context) {
      * Which of the ported palettes the app's own screens use. Mostly named
      * themes the Scribus routes also render under, which the user picks; the
      * exception is "system", the default, which follows the OS between the
-     * two palettes named light and dark the way the web frontends do.
+     * two palettes named light and dark the way the web frontends do. A key
+     * stored before neiam-theme-android ("after-dark") reads as the
+     * library's ("afterdark"), so the pickers tick it.
      */
     var themeKey: String
-        get() = prefs.getString(KEY_THEME, SYSTEM_THEME_KEY).orEmpty()
+        get() = canonicalThemeKey(prefs.getString(KEY_THEME, SYSTEM_THEME_KEY).orEmpty())
         set(value) = prefs.edit { putString(KEY_THEME, value) }
 
     /**

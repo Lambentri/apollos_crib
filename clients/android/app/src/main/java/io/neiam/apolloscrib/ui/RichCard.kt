@@ -29,7 +29,8 @@ import io.neiam.apolloscrib.types.GtfsPlusCondensed
 import io.neiam.apolloscrib.types.PlusArrival
 import io.neiam.apolloscrib.targets.asClockTime
 import io.neiam.apolloscrib.types.VisionEntry
-import io.neiam.apolloscrib.ui.theme.LocalAppTheme
+import org.neiam.theme.LocalAppTheme
+import org.neiam.theme.SuccessGreen
 
 /**
  * One route, in as much detail as the feed gave.
@@ -168,7 +169,7 @@ private fun Arrival(arrival: PlusArrival, dim: Color) {
         Glyph(
             if (arrival.live()) R.drawable.fa_tower_broadcast else R.drawable.fa_clock,
             14.dp,
-            if (arrival.live()) LocalAppTheme.current.liveGreen else dim
+            if (arrival.live()) SuccessGreen else dim
         )
 
         Spacer(Modifier.width(8.dp))

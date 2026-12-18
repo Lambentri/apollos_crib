@@ -8,8 +8,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import io.neiam.apolloscrib.ui.theme.ALL_THEMES
-import io.neiam.apolloscrib.ui.theme.SYSTEM_THEME_KEY
+import org.neiam.theme.ALL_THEMES
+import org.neiam.theme.SYSTEM_THEME_KEY
 import org.neiam.backdrop.BackgroundEffectsDialog
 import org.neiam.backdrop.BackgroundMenuItems
 

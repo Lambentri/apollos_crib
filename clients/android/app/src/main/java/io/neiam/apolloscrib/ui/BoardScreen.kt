@@ -69,7 +69,8 @@ import io.neiam.apolloscrib.mqtt.AnkyraClient
 import io.neiam.apolloscrib.mqtt.AnkyraService
 import io.neiam.apolloscrib.targets.Preview
 import io.neiam.apolloscrib.targets.Targets
-import io.neiam.apolloscrib.ui.theme.LocalAppTheme
+import org.neiam.theme.LocalAppTheme
+import org.neiam.theme.SuccessGreen
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import java.text.DateFormat
@@ -678,7 +679,7 @@ private fun StatusHeader(
                 },
                 style = MaterialTheme.typography.titleMedium,
                 color = when (state) {
-                    AnkyraClient.State.Connected -> palette.liveGreen
+                    AnkyraClient.State.Connected -> SuccessGreen
                     AnkyraClient.State.Failed -> MaterialTheme.colorScheme.error
                     else -> palette.dim
                 }
