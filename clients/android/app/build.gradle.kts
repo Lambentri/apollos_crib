@@ -110,7 +110,7 @@ dependencies {
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.tooling.preview)
     // The shader backgrounds (and neiam-theme), shared by the neiam apps.
-    implementation("org.neiam:neiam-backdrop:0.3.0")
+    implementation("org.neiam:neiam-backdrop:0.3.1")
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.runtime.compose)
