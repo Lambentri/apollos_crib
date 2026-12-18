@@ -77,7 +77,7 @@ class VisionStore(context: Context) {
      */
     fun isStale(): Boolean {
         val at = lastUpdated() ?: return true
-        return System.currentTimeMillis() - at > STALE_AFTER_MS
+        return WallClock.millis() - at > STALE_AFTER_MS
     }
 
     companion object {

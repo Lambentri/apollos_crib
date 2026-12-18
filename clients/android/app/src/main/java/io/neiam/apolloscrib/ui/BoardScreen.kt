@@ -73,6 +73,7 @@ import org.neiam.theme.LocalAppTheme
 import org.neiam.theme.SuccessGreen
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
+import io.neiam.apolloscrib.data.WallClock
 import java.text.DateFormat
 import java.util.Date
 
@@ -123,14 +124,14 @@ fun BoardScreen(
 
     // A clock for anything that goes stale by the minute rather than by the
     // board: a card's age, and a compact row's "in 4 min".
-    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var now by remember { mutableLongStateOf(WallClock.millis()) }
     LaunchedEffect(Unit) {
         while (true) {
             kotlinx.coroutines.delay(30_000)
-            now = System.currentTimeMillis()
+            now = WallClock.millis()
         }
     }
-    LaunchedEffect(boards) { now = System.currentTimeMillis() }
+    LaunchedEffect(boards) { now = WallClock.millis() }
 
     // The compact board, one card per preview, each with a key a pin can
     // hold onto.
@@ -177,7 +178,7 @@ fun BoardScreen(
             }
     }
     LaunchedEffect(fingerprints) {
-        val next = Freshness.observe(seen, fingerprints, System.currentTimeMillis())
+        val next = Freshness.observe(seen, fingerprints, WallClock.millis())
         if (next != seen) {
             seen = next
             ages.save(next)

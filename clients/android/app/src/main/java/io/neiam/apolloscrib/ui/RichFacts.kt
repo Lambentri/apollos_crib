@@ -1,6 +1,7 @@
 package io.neiam.apolloscrib.ui
 
 import io.neiam.apolloscrib.R
+import io.neiam.apolloscrib.data.WallClock
 import io.neiam.apolloscrib.targets.Targets
 import io.neiam.apolloscrib.targets.asClockTime
 import io.neiam.apolloscrib.types.AqiCondensed
@@ -124,7 +125,7 @@ private fun tidal(entry: VisionEntry): RichFacts? {
     val extremes = Tides.order(tide)
     if (extremes.isEmpty()) return null
 
-    val now = java.time.LocalTime.now().let { it.hour * 60 + it.minute }
+    val now = WallClock.localTime().let { it.hour * 60 + it.minute }
     val next = Tides.next(extremes, now)
 
     return RichFacts(

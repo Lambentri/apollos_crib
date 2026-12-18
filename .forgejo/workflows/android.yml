@@ -46,6 +46,31 @@ concurrency:
   cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') && github.ref != 'refs/heads/master' }}
 
 jobs:
+  # Its own job, which `android` doesn't need: screenshots are for looking
+  # at, and a screen that fails to render under Robolectric must never hold
+  # back a release. Runs in parallel with `android`.
+  screenshots:
+    runs-on: self-hosted
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Record screenshots
+        run: |
+          docker buildx build \
+            --target android-screenshots-export \
+            --output type=local,dest=./screenshots \
+            --progress=plain \
+            --file clients/android/Dockerfile clients/android
+
+      - uses: actions/upload-artifact@v3
+        if: always()
+        with:
+          name: screenshots
+          path: screenshots/
+          retention-days: 30
+
   android:
     runs-on: self-hosted
     steps:

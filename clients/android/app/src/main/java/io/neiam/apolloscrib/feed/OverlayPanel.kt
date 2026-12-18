@@ -24,7 +24,9 @@ import io.neiam.apolloscrib.data.VisionStore
 import io.neiam.apolloscrib.ui.BoardScreen
 import org.neiam.theme.NeiamTheme
 import org.neiam.theme.appThemeForKey
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalContext
 import org.neiam.backdrop.Backgrounds
 import org.neiam.backdrop.LocalBackgrounds
 import org.neiam.backdrop.Patterns
@@ -71,27 +73,7 @@ class OverlayPanel(
         if (view != null) return
 
         val content = ComposeView(context).apply {
-            setContent {
-                val settings = Settings(context)
-                NeiamTheme(theme = appThemeForKey(settings.themeKey)) {
-                // No background on the panel: off, and changes go nowhere.
-                CompositionLocalProvider(
-                    LocalBackgrounds provides Backgrounds(null, ShaderSettings(pattern = Patterns.OFF))
-                ) {
-                    Surface(modifier = Modifier.fillMaxSize()) {
-                        Scaffold { padding ->
-                            BoardScreen(
-                                modifier = Modifier.fillMaxSize().padding(padding),
-                                store = VisionStore(context),
-                                // No way through to settings from here: the
-                                // page is a read-only board.
-                                onEditConnection = null
-                            )
-                        }
-                    }
-                }
-                }
-            }
+            setContent { FeedPage() }
         }
 
         val root = PanelLayout(context).apply {
@@ -320,5 +302,33 @@ class OverlayPanel(
     companion object {
         private const val TAG = "OverlayPanel"
         private const val SETTLE_MS = 200L
+    }
+}
+
+/**
+ * The page itself: the board, read-only, in the theme the app has. Its own
+ * function so the screenshot tests can draw it without a launcher.
+ */
+@Composable
+internal fun FeedPage() {
+    val context = LocalContext.current
+    val settings = Settings(context)
+    NeiamTheme(theme = appThemeForKey(settings.themeKey)) {
+    // No background on the panel: off, and changes go nowhere.
+    CompositionLocalProvider(
+        LocalBackgrounds provides Backgrounds(null, ShaderSettings(pattern = Patterns.OFF))
+    ) {
+        Surface(modifier = Modifier.fillMaxSize()) {
+            Scaffold { padding ->
+                BoardScreen(
+                    modifier = Modifier.fillMaxSize().padding(padding),
+                    store = VisionStore(context),
+                    // No way through to settings from here: the
+                    // page is a read-only board.
+                    onEditConnection = null
+                )
+            }
+        }
+    }
     }
 }

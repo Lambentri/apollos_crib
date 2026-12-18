@@ -76,7 +76,35 @@ android {
         aidl = true
     }
     testOptions {
-        unitTests.isIncludeAndroidResources = true
+        unitTests {
+            isIncludeAndroidResources = true
+            all { test ->
+                // Robolectric fetches its android-all jars itself, from
+                // Maven Central, which answers CI with 429s: Google's
+                // mirror instead.
+                test.systemProperty(
+                    "robolectric.dependency.repo.url",
+                    "https://maven-central.storage-download.googleapis.com/maven2",
+                )
+                test.systemProperty("robolectric.dependency.repo.id", "google-central-mirror")
+                // The screenshots (src/test/…/screenshots) are pictures,
+                // not checks: only with -Pscreenshots (the
+                // android-screenshots stage of the Dockerfile), never in
+                // the plain testDebugUnitTest that gates the release.
+                // Roborazzi's Gradle plugin predates AGP 9, so recording
+                // is switched on here, as in neiam-device/droid.
+                if (project.hasProperty("screenshots")) {
+                    // Real Skia, and a pixel copy that sees the dialogs.
+                    test.systemProperty("robolectric.graphicsMode", "NATIVE")
+                    test.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
+                    test.systemProperty("roborazzi.test.record", "true")
+                    test.maxHeapSize = "3g"
+                    test.filter.includeTestsMatching("io.neiam.apolloscrib.screenshots.*")
+                } else {
+                    test.exclude("**/screenshots/**")
+                }
+            }
+        }
     }
 
     lint {
@@ -121,4 +149,10 @@ dependencies {
     // unit test rather than an instrumented one.
     testImplementation(libs.robolectric)
     testImplementation(libs.kotlinx.serialization.json)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    // The ComponentActivity the Compose test rule launches.
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 }

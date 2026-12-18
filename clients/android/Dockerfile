@@ -4,6 +4,16 @@
 # and nothing else, and a developer can reproduce exactly what CI did
 # without installing an SDK.
 #
+# Screenshots of every screen and both widgets (phone and tablet, light,
+# dark and her), from JVM tests on a recorded board: Roborazzi on
+# Robolectric Native Graphics, no emulator:
+#
+#     docker buildx build --target android-screenshots-export \
+#       --output type=local,dest=./screenshots \
+#       --progress=plain --file clients/android/Dockerfile clients/android
+#
+# The signed release APK:
+#
 #     docker buildx build \
 #       --target android-export \
 #       --secret id=keystore,src=./release.jks \
@@ -75,6 +85,30 @@ RUN echo "sdk.dir=${ANDROID_HOME}" > local.properties
 # process the image has to reap.
 RUN ./gradlew --no-daemon :app:dependencies --configuration releaseRuntimeClasspath > /dev/null \
  || echo "dependency warm-up failed; the build below will fetch them"
+
+# ── screenshots ──────────────────────────────────────────────────────
+#
+# Record mode: pictures, not a comparison, so nothing here fails on a
+# changed pixel; only a screen that won't render fails it. Off `deps`, so
+# the release build never waits on it. Robolectric fetches its
+# android-all jar for SDK 34 on the first run.
+
+FROM deps AS android-screenshots
+
+COPY app ./app
+
+# The mirror sometimes answers the Robolectric runtime jars with a 429;
+# each CI run starts a fresh builder, so nothing is cached between runs.
+# Three tries, a minute apart, before giving up.
+RUN for try in 1 2 3; do \
+      ./gradlew --no-daemon :app:testDebugUnitTest -Pscreenshots && break; \
+      [ "$try" = 3 ] && exit 1; \
+      echo "screenshots: try $try failed, again in 60s"; sleep 60; \
+    done \
+ && find app/build/outputs/roborazzi -name '*.png' | sort
+
+FROM scratch AS android-screenshots-export
+COPY --from=android-screenshots /src/app/build/outputs/roborazzi/ /
 
 # ── build ────────────────────────────────────────────────────────────
 
