@@ -34,6 +34,8 @@ Pythiae publishes to it.
 - [`clients/lilygo4.7`](clients/lilygo4.7) — a LilyGo 4.7" e-paper panel, MicroPython
 - [`clients/android`](clients/android) — a [Smartspacer](https://github.com/KieronQuinn/Smartspacer)
   plugin putting a vision on the Android home and lock screen
+- [`clients/kodi`](clients/kodi) — a Kodi service add-on putting a vision in
+  window properties for skins, and in the neiam moire screensaver's corner
 
 [`apollos-types`](https://github.com/neiam/apollos-types) is the source of truth
 for the published wire format.

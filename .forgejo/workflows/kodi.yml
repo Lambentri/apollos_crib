@@ -1,0 +1,47 @@
+# The Apollo's Crib Kodi service (clients/kodi): its tests, the add-on's
+# zip, and the add-on run in Debian's Kodi against a local Mosquitto.
+name: kodi
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'clients/kodi/**'
+      - '.forgejo/workflows/kodi.yml'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
+
+jobs:
+  # The unit tests run in this build, before anything is packed.
+  zip:
+    runs-on: self-hosted
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Test and pack the add-on
+        run: |
+          docker buildx build --target kodi-export --output type=local,dest=./zip \
+            --progress=plain --file clients/kodi/Dockerfile clients/kodi
+      - uses: actions/upload-artifact@v3
+        with:
+          name: kodi-addon
+          path: zip/*.zip
+          retention-days: 30
+
+  # Its own job: a Kodi that won't start under Xvfb must not hold back the zip.
+  in-kodi:
+    runs-on: self-hosted
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Run it in Kodi
+        run: |
+          docker buildx build --target kodi-test-export --output type=local,dest=./kodi-test \
+            --progress=plain --file clients/kodi/Dockerfile clients/kodi
+      - uses: actions/upload-artifact@v3
+        if: always()
+        with:
+          name: kodi-test
+          path: kodi-test/
+          retention-days: 30

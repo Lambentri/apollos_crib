@@ -1,0 +1,113 @@
+# Apollo's Crib for Kodi. Written by tools/settings.py.
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: en_GB\n"
+
+msgctxt "#30000"
+msgid "Connection"
+msgstr ""
+
+msgctxt "#30001"
+msgid "Pairing link"
+msgstr ""
+
+msgctxt "#30002"
+msgid "The apolloscrib://ankyra link from the Ankyra's page in Apollo's Crib (cfg/ankyra/<id>, under Pair a Client). Optional: the fields below do the same, and take precedence over it."
+msgstr ""
+
+msgctxt "#30003"
+msgid "Broker host"
+msgstr ""
+
+msgctxt "#30004"
+msgid "The MQTT broker: RabbitMQ for an Ankyra, or any broker carrying boards. Empty: the link's."
+msgstr ""
+
+msgctxt "#30005"
+msgid "Broker port"
+msgstr ""
+
+msgctxt "#30006"
+msgid "0: the link's, or 1883."
+msgstr ""
+
+msgctxt "#30007"
+msgid "TLS"
+msgstr ""
+
+msgctxt "#30008"
+msgid "Whether to connect over TLS."
+msgstr ""
+
+msgctxt "#30009"
+msgid "As the link says (off without one)"
+msgstr ""
+
+msgctxt "#30010"
+msgid "On"
+msgstr ""
+
+msgctxt "#30011"
+msgid "Off"
+msgstr ""
+
+msgctxt "#30012"
+msgid "Username"
+msgstr ""
+
+msgctxt "#30013"
+msgid "Optional: with none, this connects without logging in, to a broker that lets anyone in. Empty: the link's, if any."
+msgstr ""
+
+msgctxt "#30014"
+msgid "Password"
+msgstr ""
+
+msgctxt "#30015"
+msgid "Optional. Empty: the link's, if any."
+msgstr ""
+
+msgctxt "#30016"
+msgid "Topic"
+msgstr ""
+
+msgctxt "#30017"
+msgid "Where the boards are: an Ankyra's topic (the rabbit user's), or any topic on your broker carrying them. MQTT wildcards (+, #) are allowed. Empty: the link's."
+msgstr ""
+
+msgctxt "#30018"
+msgid "Ask for a fresh board on connect"
+msgstr ""
+
+msgctxt "#30019"
+msgid "Publishes to <topic>.publish.board, which an Ankyra answers with the board at once. Off for a broker with nothing to answer it (a retained board arrives on its own)."
+msgstr ""
+
+msgctxt "#30020"
+msgid "Client id"
+msgstr ""
+
+msgctxt "#30021"
+msgid "What the broker knows this client as. An Ankyra with auto-registration off needs it added to its client ids. Empty: apollos-kodi-<hostname>."
+msgstr ""
+
+msgctxt "#30022"
+msgid "Display"
+msgstr ""
+
+msgctxt "#30023"
+msgid "Stale after (minutes)"
+msgstr ""
+
+msgctxt "#30024"
+msgid "How long a query may go unheard before it is marked stale and the screensaver passes it over."
+msgstr ""
+
+msgctxt "#30025"
+msgid "Seconds per point"
+msgstr ""
+
+msgctxt "#30026"
+msgid "How long ApollosCrib.Current shows each point."
+msgstr ""
