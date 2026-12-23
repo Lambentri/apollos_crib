@@ -26,3 +26,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "ApollosCribSmartspacer"
 include(":app")
+// The sibling that hands connections out: signs in, draws pairing QRs.
+include(":introducer")

@@ -30,6 +30,12 @@ defmodule RoomSanctumWeb.Router do
     plug :accepts, ["json"]
   end
 
+  # A native client signed in through /api/v1/auth/*: a bearer token, no session.
+  pipeline :api_authenticated do
+    plug :accepts, ["json"]
+    plug RoomSanctumWeb.ApiAuth
+  end
+
   scope "/", RoomSanctumWeb do
     pipe_through [:browser]
     live "/", LandingLive.Index, :index
@@ -278,6 +284,27 @@ defmodule RoomSanctumWeb.Router do
   scope "/api", RoomSanctumWeb do
     pipe_through :api
     resources "/data/:path", DataController, only: [:create, :index]
+  end
+
+  # The Android introducer (clients/android/introducer). Signing in is
+  # neiam_auth's shared app API, the same shapes as every NEIAM app's.
+  scope "/api/v1", RoomSanctumWeb.Api do
+    pipe_through :api
+
+    get "/auth/methods", AuthController, :methods
+    post "/auth/password", AuthController, :password
+
+    post "/auth/oidc/exchange",
+         NeiamAuth.App.ExchangePlug,
+         [issue: {RoomSanctum.Accounts, :issue_app_token}],
+         alias: false
+  end
+
+  scope "/api/v1", RoomSanctumWeb.Api do
+    pipe_through :api_authenticated
+
+    get "/ankyra", AnkyraController, :index
+    delete "/sessions/current", AuthController, :sign_out
   end
 
   # Enables LiveDashboard only for development

@@ -34,6 +34,9 @@ Pythiae publishes to it.
 - [`clients/lilygo4.7`](clients/lilygo4.7) — a LilyGo 4.7" e-paper panel, MicroPython
 - [`clients/android`](clients/android) — a [Smartspacer](https://github.com/KieronQuinn/Smartspacer)
   plugin putting a vision on the Android home and lock screen
+- [`clients/android/introducer`](clients/android#the-introducer) — its sibling:
+  signs in to Apollo's Crib and shows an Ankyra's pairing QR for another device
+  to scan
 - [`clients/kodi`](clients/kodi) — a Kodi service add-on putting a vision in
   window properties for skins, and in the neiam moire screensaver's corner
 
@@ -52,7 +55,7 @@ The public demo instance https://ac.gmp.io/ is here, and the landing data displa
 ## Sign in with NEIAM
 
 Optional OpenID Connect sign-in through Authelia at `auth.neiam.org`, using
-[`neiam_auth`](https://gg.neiam.co/neiam/neiam_auth) (`v0.4.0`, pinned in
+[`neiam_auth`](https://gg.neiam.co/neiam/neiam_auth) (`v0.5.0`, pinned in
 `apps/room_sanctum/mix.exs`). It's off unless `OIDC_ENABLED=true`: until then
 there's no button and every `/auth/oidc/*` route except `/auth/oidc/health` is
 a 404. Password login stays, except as `OIDC_LOGIN_MODE` says below. The glue is
@@ -113,9 +116,13 @@ can't sign in with a password (linked in `sso`, anyone in `sso_strict`),
 changing it signs that browser out, since a password change ends every
 session; sign in with NEIAM again.
 
-Apollos Crib has no magic link and no password API, so the
-`/users/log_in` form (plus, in `sso_strict`, registration and password
-reset) is all this applies to. No mode touches what isn't an account
+Apollos Crib has no magic link, so this applies to the `/users/log_in`
+form (plus, in `sso_strict`, registration and password reset) and to
+`POST /api/v1/auth/password`, which the
+[Android introducer](clients/android#the-introducer) signs in with and which
+makes the same checks. The introducer's SSO comes back on its own scheme
+(`APP_LOGIN_REDIRECT_URI`, default `apollosintroducer://auth`; empty turns it
+off) and needs no change at the provider. No mode touches what isn't an account
 sign-in: the public kiosk, board and map pages (`/p/...`) and the
 `/api/data` webhooks work the same in every mode, `sso_strict` included.
 

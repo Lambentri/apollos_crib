@@ -43,6 +43,14 @@ config :neiam_auth,
   user_schema: RoomSanctum.Accounts.User,
   adapter: RoomSanctum.NeiamAuthAdapter
 
+# Sign-in for the Android introducer (clients/android/introducer): where SSO in
+# the system browser hands its one-time code back, the app's own scheme.
+config :neiam_auth, :app, redirect_uri: "apollosintroducer://auth"
+
+# Credentials in request params stay out of the logs: passwords, the SSO
+# callback's code and the introducer's PKCE verifier.
+config :phoenix, :filter_parameters, ["password", "token", "code", "code_verifier"]
+
 # Configures the endpoint
 config :room_sanctum,
        RoomSanctumWeb.Endpoint,

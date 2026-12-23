@@ -1,4 +1,4 @@
-# Builds and signs the release APK.
+# Builds and signs the release APKs: the client (app) and its introducer.
 #
 # In a container rather than on the runner, so the runner needs docker
 # and nothing else, and a developer can reproduce exactly what CI did
@@ -12,7 +12,7 @@
 #       --output type=local,dest=./screenshots \
 #       --progress=plain --file clients/android/Dockerfile clients/android
 #
-# The signed release APK:
+# The signed release APKs:
 #
 #     docker buildx build \
 #       --target android-export \
@@ -77,13 +77,15 @@ WORKDIR /src
 COPY gradle ./gradle
 COPY gradlew settings.gradle.kts build.gradle.kts gradle.properties ./
 COPY app/build.gradle.kts ./app/
+COPY introducer/build.gradle.kts ./introducer/
 
 RUN echo "sdk.dir=${ANDROID_HOME}" > local.properties
 
 # A task that resolves the whole dependency graph without needing the
 # sources. `--no-daemon` because a daemon outliving the RUN is just a
 # process the image has to reap.
-RUN ./gradlew --no-daemon :app:dependencies --configuration releaseRuntimeClasspath > /dev/null \
+RUN ./gradlew --no-daemon :app:dependencies :introducer:dependencies \
+      --configuration releaseRuntimeClasspath > /dev/null \
  || echo "dependency warm-up failed; the build below will fetch them"
 
 # ── screenshots ──────────────────────────────────────────────────────
@@ -96,15 +98,17 @@ RUN ./gradlew --no-daemon :app:dependencies --configuration releaseRuntimeClassp
 FROM deps AS android-screenshots
 
 COPY app ./app
+COPY introducer ./introducer
 
 # The mirror sometimes answers the Robolectric runtime jars with a 429;
 # each CI run starts a fresh builder, so nothing is cached between runs.
 # Three tries, a minute apart, before giving up.
 RUN for try in 1 2 3; do \
-      ./gradlew --no-daemon :app:testDebugUnitTest -Pscreenshots && break; \
+      ./gradlew --no-daemon :app:testDebugUnitTest :introducer:testDebugUnitTest -Pscreenshots && break; \
       [ "$try" = 3 ] && exit 1; \
       echo "screenshots: try $try failed, again in 60s"; sleep 60; \
     done \
+ && cp -r introducer/build/outputs/roborazzi/. app/build/outputs/roborazzi/ \
  && find app/build/outputs/roborazzi -name '*.png' | sort
 
 FROM scratch AS android-screenshots-export
@@ -132,9 +136,10 @@ ENV GITHUB_RUN_NUMBER=${GITHUB_RUN_NUMBER} \
     RELEASE_VERSION=${RELEASE_VERSION}
 
 COPY app ./app
+COPY introducer ./introducer
 
 RUN echo "building versionCode=${GITHUB_RUN_NUMBER:-1}" \
- && ./gradlew --no-daemon :app:assembleRelease
+ && ./gradlew --no-daemon :app:assembleRelease :introducer:assembleRelease
 
 # Sign as a separate step from Gradle so the keystore never reaches a
 # build script, a Gradle cache, or an image layer. BuildKit secrets are
@@ -156,19 +161,21 @@ RUN --mount=type=secret,id=keystore,target=/tmp/release.jks \
     --mount=type=secret,id=keystore_password,target=/tmp/keystore.pass \
     set -eu; \
     tools="${ANDROID_HOME}/build-tools/${BUILD_TOOLS}"; \
-    unsigned=app/build/outputs/apk/release/app-release-unsigned.apk; \
     mkdir -p /out; \
-    "${tools}/zipalign" -p -f 4 "$unsigned" /tmp/aligned.apk; \
-    "${tools}/apksigner" sign \
-      --ks /tmp/release.jks \
-      --ks-pass "file:/tmp/keystore.pass" \
-      --out /out/app-release.apk \
-      /tmp/aligned.apk; \
-    "${tools}/apksigner" verify --print-certs /out/app-release.apk
+    for module in app introducer; do \
+      unsigned="$module/build/outputs/apk/release/$module-release-unsigned.apk"; \
+      "${tools}/zipalign" -p -f 4 "$unsigned" /tmp/aligned.apk; \
+      "${tools}/apksigner" sign \
+        --ks /tmp/release.jks \
+        --ks-pass "file:/tmp/keystore.pass" \
+        --out "/out/$module-release.apk" \
+        /tmp/aligned.apk; \
+      "${tools}/apksigner" verify --print-certs "/out/$module-release.apk"; \
+    done
 
 # ── export ───────────────────────────────────────────────────────────
 #
-# FROM scratch, so `--output type=local` lands the APK and nothing else.
+# FROM scratch, so `--output type=local` lands the APKs and nothing else.
 
 FROM scratch AS android-export
-COPY --from=build /out/app-release.apk /
+COPY --from=build /out/ /

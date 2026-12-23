@@ -47,6 +47,8 @@ silence. Adding one means adding it to the crate first.
    Check the broker host on that page first: it is where the phone reaches
    RabbitMQ, which is not necessarily where the app is.
 
+   Or show the same QR from another phone with [the introducer](#the-introducer).
+
    Failing that, copy the username, password and topic across by hand.
 
    Either way, leave auto-registration on, or add the client id the app shows
@@ -67,6 +69,37 @@ the corner, and reconnects by itself on launch once it has worked once.
 The connection is a foreground service with an ongoing notification. That is
 what an always-open socket costs on Android; the alternative is polling, which
 this deliberately does not do.
+
+## The introducer
+
+`introducer/` is a second, small app, *Crib Introducer*, that sets other
+devices up. It signs in to Apollo's Crib, lists your Ankyra, and shows any one
+of them as the same `apolloscrib://ankyra` QR its web page draws. The new
+device needs only its camera: scan, and this app opens and connects.
+
+1. Sign in, with NEIAM or a password, whichever the server allows. The server
+   is `ac.neiam.org` until changed on that screen.
+2. *Get the app* shows a QR for the packages page, for a device without
+   Apollo's Crib yet.
+3. Pick an Ankyra and hold the code up. If RabbitMQ is not where the server
+   guesses, *Change* under the code corrects the broker for every code this
+   device shows.
+
+A code carries that Ankyra's password. The introducer fetches the links each
+time and keeps only its own sign-in token, which lasts 60 days; signing out, or
+changing the account's password, ends it.
+
+The server side is `/api/v1`: neiam_auth's app sign-in (`/auth/methods`,
+`/auth/password`, `/auth/oidc/exchange`), `GET /ankyra` and
+`DELETE /sessions/current`. Single sign-on comes back on
+`apollosintroducer://auth` and needs nothing new from the identity provider.
+
+```sh
+./gradlew :introducer:assembleDebug :introducer:testDebugUnitTest
+```
+
+A debug build also takes a plain `http://` server, for one on your desk
+(`http://10.0.2.2:4002` from the emulator); a release build does not.
 
 ## As a launcher's feed page
 

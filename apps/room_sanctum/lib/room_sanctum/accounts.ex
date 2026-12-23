@@ -400,6 +400,35 @@ defmodule RoomSanctum.Accounts do
     :ok
   end
 
+  ## Native clients
+
+  @doc """
+  Signs a native client in: a new device token, in the body every
+  `/api/v1/auth/*` sign-in answers with. `method` (`:password` or `:oidc`) is
+  the caller's; the token is the same. Also called by
+  `NeiamAuth.App.ExchangePlug`.
+  """
+  def issue_app_token(%User{} = user, device_name, _method) do
+    {token, user_token} = UserToken.build_api_token(user, device_name)
+    Repo.insert!(user_token)
+
+    {:ok, %{token: token, token_type: "Bearer", user: %{id: user.id, email: user.email}}}
+  end
+
+  @doc "The user a native client's token belongs to, or nil."
+  def get_user_by_api_token(token) do
+    case UserToken.verify_api_token_query(token) do
+      {:ok, query} -> Repo.one(query)
+      :error -> nil
+    end
+  end
+
+  @doc "Signs a native client out."
+  def delete_api_token(token) do
+    with {:ok, query} <- UserToken.api_token_query(token), do: Repo.delete_all(query)
+    :ok
+  end
+
   ## Confirmation
 
   @doc ~S"""

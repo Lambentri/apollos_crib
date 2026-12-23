@@ -1,5 +1,5 @@
-# Publishes the Apollo's Crib Android client to the forge's own F-Droid
-# repository, the same way the forge publishes its own client.
+# Publishes the Apollo's Crib Android client, and its introducer, to the
+# forge's own F-Droid repository, the same way the forge publishes its own client.
 #
 # Two channels, from one workflow:
 #
@@ -162,7 +162,7 @@ jobs:
           printf '%s' "$KEYSTORE_PASS" > keystore.pass
           echo "skip=false" >> "$GITHUB_OUTPUT"
 
-      - name: Build and sign the APK
+      - name: Build and sign the APKs
         if: steps.keystore.outputs.skip != 'true'
         env:
           RUN_NUMBER: ${{ github.run_number }}
@@ -213,25 +213,29 @@ jobs:
         run: |
           set -euo pipefail
 
-          # Captured rather than printed straight through, to look for
-          # the pin result; on an error the body still reaches the log.
-          if ! reply=$(curl --fail-with-body -sS \
-            -u "ci:$TOKEN" \
-            -H "Content-Type: application/vnd.android.package-archive" \
-            -H "X-Release-Channel: $CHANNEL" \
-            --data-binary "@apk/app-release.apk" \
-            "$FORGE_URL/pkg/fdroid/$REPOSITORY/upload"); then
-            echo "$reply" >&2
-            exit 1
-          fi
-          echo "$reply"
+          # The client, and the introducer that hands connections out to it:
+          # two packages in the one repository.
+          for apk in app introducer; do
+            # Captured rather than printed straight through, to look for
+            # the pin result; on an error the body still reaches the log.
+            if ! reply=$(curl --fail-with-body -sS \
+              -u "ci:$TOKEN" \
+              -H "Content-Type: application/vnd.android.package-archive" \
+              -H "X-Release-Channel: $CHANNEL" \
+              --data-binary "@apk/$apk-release.apk" \
+              "$FORGE_URL/pkg/fdroid/$REPOSITORY/upload"); then
+              echo "$reply" >&2
+              exit 1
+            fi
+            echo "$reply"
 
-          # A stable upload is pinned out of retention's reach. The forge
-          # still publishes it when it can't pin (the package is at its
-          # pin cap), so say so where the run summary shows it.
-          if [[ $reply == *'"pinned":false'* ]]; then
-            echo "::warning::This release was published but not pinned, so retention may prune it. See the reply above."
-          fi
+            # A stable upload is pinned out of retention's reach. The forge
+            # still publishes it when it can't pin (the package is at its
+            # pin cap), so say so where the run summary shows it.
+            if [[ $reply == *'"pinned":false'* ]]; then
+              echo "::warning::$apk was published but not pinned, so retention may prune it. See the reply above."
+            fi
+          done
 
       - name: How to install it
         if: steps.keystore.outputs.skip != 'true'

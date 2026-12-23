@@ -10,7 +10,7 @@ defmodule RoomSanctumWeb.AnkyraPairingTest do
   use ExUnit.Case, async: true
 
   alias RoomSanctum.Accounts.RabbitUser
-  alias RoomSanctumWeb.AnkyraLive.Show
+  alias RoomSanctumWeb.AnkyraPairing
 
   defp ankyra do
     %RabbitUser{
@@ -26,7 +26,7 @@ defmodule RoomSanctumWeb.AnkyraPairingTest do
 
   describe "the pairing link" do
     test "carries everything a client needs to subscribe" do
-      uri = Show.pairing_uri(ankyra(), broker())
+      uri = AnkyraPairing.uri(ankyra(), broker())
       %URI{scheme: scheme, host: host, query: query} = URI.parse(uri)
       params = URI.decode_query(query)
 
@@ -41,7 +41,7 @@ defmodule RoomSanctumWeb.AnkyraPairingTest do
     end
 
     test "says so when the broker wants TLS" do
-      uri = Show.pairing_uri(ankyra(), broker(%{port: 8883, tls: true}))
+      uri = AnkyraPairing.uri(ankyra(), broker(%{port: 8883, tls: true}))
       params = uri |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
 
       assert params["port"] == "8883"
@@ -52,7 +52,7 @@ defmodule RoomSanctumWeb.AnkyraPairingTest do
       # Rabbit topics are generated names, but nothing stops one being edited
       # into something with a space or an ampersand in it.
       awkward = %{ankyra() | topic: "Front Door & Back"}
-      uri = Show.pairing_uri(awkward, broker())
+      uri = AnkyraPairing.uri(awkward, broker())
       params = uri |> URI.parse() |> Map.fetch!(:query) |> URI.decode_query()
 
       assert params["topic"] == "Front Door & Back"

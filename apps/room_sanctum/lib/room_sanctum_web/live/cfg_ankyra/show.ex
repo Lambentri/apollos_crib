@@ -2,6 +2,7 @@ defmodule RoomSanctumWeb.AnkyraLive.Show do
   use RoomSanctumWeb, :live_view_a
 
   alias RoomSanctum.Accounts
+  alias RoomSanctumWeb.AnkyraPairing
 
   @impl true
   def mount(%{"id" => id}, _session, socket) do
@@ -14,7 +15,7 @@ defmodule RoomSanctumWeb.AnkyraLive.Show do
      |> assign(:consumer_count, nil)
      |> assign(:connected_client_ids, [])
      |> assign(:positions, [])
-     |> assign(:broker, default_broker())}
+     |> assign(:broker, AnkyraPairing.default_broker())}
   end
 
   @impl true
@@ -100,33 +101,12 @@ defmodule RoomSanctumWeb.AnkyraLive.Show do
   end
 
   defp assign_pairing(socket, broker) do
-    uri = pairing_uri(socket.assigns.ankyra, broker)
+    uri = AnkyraPairing.uri(socket.assigns.ankyra, broker)
 
     socket
     |> assign(:broker, broker)
     |> assign(:pairing_uri, uri)
     |> assign(:pairing_qr, qr_svg(uri))
-  end
-
-  @doc """
-  Everything a client needs to subscribe, as one link.
-
-  A custom scheme rather than a payload the app has to be pointed at: the
-  phone's own camera resolves it, so pairing is scan-and-open with no scanner
-  in the client and no five fields retyped by hand.
-  """
-  def pairing_uri(ankyra, broker) do
-    query =
-      URI.encode_query(%{
-        "host" => broker.host,
-        "port" => broker.port,
-        "user" => ankyra.username,
-        "pass" => ankyra.password,
-        "topic" => ankyra.topic,
-        "tls" => if(broker.tls, do: "1", else: "0")
-      })
-
-    "apolloscrib://ankyra?" <> query
   end
 
   defp qr_svg(uri) do
@@ -140,22 +120,6 @@ defmodule RoomSanctumWeb.AnkyraLive.Show do
   # that prolog is not markup, and browsers render it as text above the code.
   defp strip_xml_prolog(svg) do
     String.replace(svg, ~r/\A\s*<\?xml[^>]*\?>\s*/, "")
-  end
-
-  defp default_broker do
-    configured = Application.get_env(:room_sanctum, :mqtt, [])
-
-    %{
-      # The app's own hostname is the best guess available and is right
-      # whenever the broker sits behind the same name.
-      host: Keyword.get(configured, :host) || endpoint_host(),
-      port: Keyword.get(configured, :port, 1883),
-      tls: Keyword.get(configured, :tls, false)
-    }
-  end
-
-  defp endpoint_host do
-    RoomSanctumWeb.Endpoint.config(:url)[:host] || "localhost"
   end
 
   defp parse_port(port) do

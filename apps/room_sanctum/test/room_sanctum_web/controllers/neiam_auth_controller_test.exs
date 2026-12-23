@@ -156,6 +156,31 @@ defmodule RoomSanctumWeb.NeiamAuthControllerTest do
       {:ok, _lv, _html} = conn |> recycle() |> live(~p"/users/settings")
     end
 
+    test "the Android introducer gets a code for a token, and the browser no session",
+         %{conn: conn, idp: idp} do
+      user = user_fixture("alice@example.com")
+      verifier = String.duplicate("v", 43)
+
+      assert %{"oidc" => %{"enabled" => true, "login_path" => "/auth/oidc/neiam/login"}} =
+               conn |> get(~p"/api/v1/auth/methods") |> json_response(200)
+
+      conn =
+        sso(conn, idp, "neiam",
+          query: %{app: "1", challenge: NeiamAuth.App.s256(verifier), device_name: "Pixel"}
+        )
+
+      # The scheme the introducer's manifest claims.
+      assert "apollosintroducer://auth?" <> query = redirected_to(conn)
+      refute get_session(conn, :user_token)
+
+      exchange = %{code: URI.decode_query(query)["code"], code_verifier: verifier}
+
+      assert %{"token" => token} =
+               build_conn() |> post(~p"/api/v1/auth/oidc/exchange", exchange) |> json_response(200)
+
+      assert Accounts.get_user_by_api_token(token).id == user.id
+    end
+
     test "the remember-me cookie is written, as for a ticked password login",
          %{conn: conn, idp: idp} do
       user_fixture("alice@example.com")

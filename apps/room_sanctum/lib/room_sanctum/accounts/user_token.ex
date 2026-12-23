@@ -12,6 +12,7 @@ defmodule RoomSanctum.Accounts.UserToken do
   @confirm_validity_in_days 7
   @change_email_validity_in_days 7
   @session_validity_in_days 60
+  @api_validity_in_days 60
 
   schema "users_tokens" do
     field :token, :binary
@@ -128,6 +129,40 @@ defmodule RoomSanctum.Accounts.UserToken do
 
   defp days_for_context("confirm"), do: @confirm_validity_in_days
   defp days_for_context("reset_password"), do: @reset_password_validity_in_days
+
+  @doc """
+  Builds the bearer token a native client signs in with (context "api").
+
+  Only its hash is stored. `sent_to` holds the device's name: the token was
+  handed to that device, not to an address.
+  """
+  def build_api_token(user, device_name), do: build_hashed_token(user, "api", device_name)
+
+  @doc """
+  The lookup query for a native client's token: `{:ok, query}` for the user it
+  belongs to, or `:error` when it is not a token at all.
+  """
+  def verify_api_token_query(token) do
+    with {:ok, query} <- api_token_query(token) do
+      {:ok,
+       from(token in query,
+         join: user in assoc(token, :user),
+         where: token.inserted_at > ago(@api_validity_in_days, "day"),
+         select: user
+       )}
+    end
+  end
+
+  @doc "The row of a native client's token, whatever its age."
+  def api_token_query(token) do
+    case Base.url_decode64(token, padding: false) do
+      {:ok, decoded} ->
+        {:ok, token_and_context_query(:crypto.hash(@hash_algorithm, decoded), "api")}
+
+      :error ->
+        :error
+    end
+  end
 
   @doc """
   Checks if the token is valid and returns its underlying lookup query.
